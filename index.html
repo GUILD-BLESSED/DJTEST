@@ -1,1 +1,1203 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Chronix Web DJ Deck</title>
+  <style>
+    :root {
+      --bg: #0c0f14;
+      --panel: #151a22;
+      --panel-2: #1d2430;
+      --border: #2a3342;
+      --text: #eef2f7;
+      --muted: #8b96a8;
+      --deck-a: #16c784;
+      --deck-a-bg: rgba(22, 199, 132, 0.14);
+      --deck-b: #ff7a1a;
+      --deck-b-bg: rgba(255, 122, 26, 0.14);
+      --deck-c: #38bdf8;
+      --deck-d: #c084fc;
+      --accent: #22c55e;
+      --danger: #ef4444;
+    }
 
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font-size: 12px;
+      overflow-x: hidden;
+      touch-action: manipulation;
+    }
+
+    /* TOP BAR */
+    .topbar {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      background: #10141b;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .track-badge {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 8px;
+      min-width: 0;
+    }
+
+    .track-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 600;
+    }
+
+    .bpm-pill {
+      font-variant-numeric: tabular-nums;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--panel-2);
+      font-weight: 700;
+      font-size: 11px;
+    }
+
+    .top-center {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .icon-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(34, 197, 94, 0.12);
+    }
+
+    /* WAVEFORM VIEW */
+    .wave-strip {
+      display: none;
+      background: #090c10;
+      border-bottom: 1px solid var(--border);
+      padding: 6px 10px;
+    }
+
+    .wave-strip.open {
+      display: block;
+    }
+
+    canvas.wave-canvas {
+      width: 100%;
+      height: 54px;
+      display: block;
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-bottom: 4px;
+    }
+
+    /* MAIN DJ GRID */
+    .dj-main {
+      display: grid;
+      grid-template-columns: 1fr 124px 1fr;
+      gap: 8px;
+      padding: 8px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 720px) {
+      .dj-main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .deck {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .deck[data-deck="A"] { border-top: 3px solid var(--deck-a); }
+    .deck[data-deck="B"] { border-top: 3px solid var(--deck-b); }
+    .deck[data-deck="C"] { border-top: 3px solid var(--deck-c); }
+    .deck[data-deck="D"] { border-top: 3px solid var(--deck-d); }
+
+    .deck-top {
+      display: grid;
+      grid-template-columns: 105px 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .fx-col {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .fx-btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 5px 6px;
+      font-size: 11px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .fx-btn.active {
+      background: var(--deck-a-bg);
+      border-color: var(--deck-a);
+      color: #fff;
+    }
+
+    .deck[data-deck="B"] .fx-btn.active {
+      background: var(--deck-b-bg);
+      border-color: var(--deck-b);
+    }
+
+    .fx-select {
+      background: #0e1218;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 4px;
+      font-size: 11px;
+    }
+
+    .jog-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    canvas.jog {
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      touch-action: none;
+    }
+
+    .time-readout {
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .side-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      align-items: stretch;
+    }
+
+    .mini-btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 4px 6px;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mini-btn.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: #38bdf8;
+    }
+
+    /* PAD MODES & 8 PADS */
+    .pad-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+
+    .pad-tab {
+      background: var(--panel-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 5px 4px;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .pad-tab.active {
+      color: var(--text);
+      border-color: var(--accent);
+      background: rgba(34, 197, 94, 0.16);
+    }
+
+    .pads-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+
+    .pad-btn {
+      background: #1b222e;
+      color: var(--text);
+      border: 1px solid #323d52;
+      border-radius: 6px;
+      min-height: 38px;
+      padding: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1.15;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .pad-btn.triggered {
+      background: var(--accent);
+      color: #07110b;
+      border-color: var(--accent);
+    }
+
+    .pad-btn.muted-stem {
+      opacity: 0.45;
+      border-color: var(--danger);
+    }
+
+    /* TRANSPORT */
+    .transport {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr 1fr;
+      gap: 6px;
+    }
+
+    .t-btn {
+      border: none;
+      border-radius: 6px;
+      padding: 8px 6px;
+      font-weight: 800;
+      font-size: 11px;
+      cursor: pointer;
+      color: #fff;
+    }
+
+    .btn-cue { background: #d97706; }
+    .btn-play { background: #16a34a; }
+    .btn-play.playing { background: #0284c7; }
+    .btn-sync { background: #334155; }
+
+    /* CENTER MIXER */
+    .mixer {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .mixer-row {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 4px;
+      text-align: center;
+    }
+
+    .mixer-label {
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    input[type="range"].v-slider {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .meters {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      height: 56px;
+      align-items: flex-end;
+      background: #0c1016;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px;
+    }
+
+    .meter-bar {
+      width: 8px;
+      height: 15%;
+      background: linear-gradient(to top, #22c55e 65%, #eab308 85%, #ef4444 100%);
+      border-radius: 3px;
+      transition: height 60ms linear;
+    }
+
+    .xf-box {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .xf-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    /* EXTRA DECKS C / D */
+    .extra-decks {
+      display: none;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 0 8px 8px;
+    }
+
+    .extra-decks.open {
+      display: grid;
+    }
+
+    @media (max-width: 720px) {
+      .extra-decks.open {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* MODAL */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: #141922;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      width: 100%;
+      max-width: 440px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .perf-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-size: 11px;
+    }
+
+    .perf-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="track-badge">
+      <span class="track-name" id="label-A">DECK A: CARGAR PISTA</span>
+      <span class="bpm-pill" id="bpm-A">120.0</span>
+      <button class="icon-btn" onclick="triggerLoad('A')">+ Audio</button>
+    </div>
+
+    <div class="top-center">
+      <button class="icon-btn" id="btn-wave" onclick="toggleWave()">Waves</button>
+      <button class="icon-btn" id="btn-4decks" onclick="toggle4Decks()">A/B/C/D</button>
+      <button class="icon-btn" onclick="openPerfModal()">Perf</button>
+    </div>
+
+    <div class="track-badge">
+      <button class="icon-btn" onclick="triggerLoad('B')">+ Audio</button>
+      <span class="bpm-pill" id="bpm-B">120.0</span>
+      <span class="track-name" id="label-B">DECK B: CARGAR PISTA</span>
+    </div>
+  </header>
+
+  <section class="wave-strip" id="wave-strip">
+    <canvas class="wave-canvas" id="wave-A" width="600" height="54"></canvas>
+    <canvas class="wave-canvas" id="wave-B" width="600" height="54"></canvas>
+  </section>
+
+  <main class="dj-main">
+    <!-- DECK A -->
+    <section class="deck" data-deck="A" id="deck-A"></section>
+
+    <!-- MIXER -->
+    <section class="mixer">
+      <div class="mixer-label">GAIN</div>
+      <div class="mixer-row">
+        <input type="range" class="v-slider" min="0" max="1.5" step="0.01" value="1" oninput="setGain('A', this.value)" />
+        <span class="mixer-label">G</span>
+        <input type="range" class="v-slider" min="0" max="1.5" step="0.01" value="1" oninput="setGain('B', this.value)" />
+      </div>
+
+      <div class="mixer-label">HIGH</div>
+      <div class="mixer-row">
+        <input type="range" class="v-slider" min="-15" max="15" step="0.5" value="0" oninput="setEQ('A', 'high', this.value)" />
+        <span class="mixer-label">HI</span>
+        <input type="range" class="v-slider" min="-15" max="15" step="0.5" value="0" oninput="setEQ('B', 'high', this.value)" />
+      </div>
+
+      <div class="mixer-label">MID</div>
+      <div class="mixer-row">
+        <input type="range" class="v-slider" min="-15" max="15" step="0.5" value="0" oninput="setEQ('A', 'mid', this.value)" />
+        <span class="mixer-label">MID</span>
+        <input type="range" class="v-slider" min="-15" max="15" step="0.5" value="0" oninput="setEQ('B', 'mid', this.value)" />
+      </div>
+
+      <div class="mixer-label">LOW</div>
+      <div class="mixer-row">
+        <input type="range" class="v-slider" min="-15" max="15" step="0.5" value="0" oninput="setEQ('A', 'low', this.value)" />
+        <span class="mixer-label">LOW</span>
+        <input type="range" class="v-slider" min="-15" max="15" step="0.5" value="0" oninput="setEQ('B', 'low', this.value)" />
+      </div>
+
+      <div class="meters">
+        <div class="meter-bar" id="meter-A"></div>
+        <div class="meter-bar" id="meter-B"></div>
+      </div>
+
+      <div class="xf-box">
+        <div class="xf-header">
+          <span>CROSSFADER</span>
+          <button class="mini-btn" onclick="openXfModal()">⚙</button>
+        </div>
+        <input type="range" id="crossfader" min="0" max="1" step="0.01" value="0.5" oninput="applyCrossfader(parseFloat(this.value))" />
+      </div>
+    </section>
+
+    <!-- DECK B -->
+    <section class="deck" data-deck="B" id="deck-B"></section>
+  </main>
+
+  <section class="extra-decks" id="extra-decks">
+    <section class="deck" data-deck="C" id="deck-C"></section>
+    <section class="deck" data-deck="D" id="deck-D"></section>
+  </section>
+
+  <!-- FILE INPUTS -->
+  <input type="file" id="file-A" accept="audio/*" onchange="loadTrack('A', this.files[0])" />
+  <input type="file" id="file-B" accept="audio/*" onchange="loadTrack('B', this.files[0])" />
+  <input type="file" id="file-C" accept="audio/*" onchange="loadTrack('C', this.files[0])" />
+  <input type="file" id="file-D" accept="audio/*" onchange="loadTrack('D', this.files[0])" />
+  <input type="file" id="file-sample" accept="audio/*" onchange="loadSampleFile(this.files[0])" />
+
+  <!-- CROSSFADER MODAL -->
+  <div class="modal-backdrop" id="xf-modal">
+    <div class="modal">
+      <strong>CROSSFADER - CONFIGURACIÓN</strong>
+      <label>
+        <input type="radio" name="xfMode" value="auto" checked /> <strong>AUTO SLIDE</strong> (Transición suave)
+      </label>
+      <label>
+        <input type="radio" name="xfMode" value="cut" /> <strong>THROW / CUT</strong> (Corte rápido al extremo)
+      </label>
+      <label class="mixer-label">SPEED: <span id="xf-speed-val">120</span>%</label>
+      <input type="range" id="xf-speed" min="20" max="200" value="120" oninput="document.getElementById('xf-speed-val').textContent = this.value" />
+      <div class="modal-actions">
+        <button class="icon-btn" onclick="closeModals()">DONE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PERFORMANCE MODAL -->
+  <div class="modal-backdrop" id="perf-modal">
+    <div class="modal">
+      <strong>PERFORMANCE & AUDIO ENGINE</strong>
+      <div class="perf-grid">
+        <div class="perf-card">AudioContext:<br><strong id="perf-ctx">Suspended</strong></div>
+        <div class="perf-card">Sample Rate:<br><strong id="perf-sr">-</strong></div>
+        <div class="perf-card">Decks Activos:<br><strong id="perf-decks">2</strong></div>
+        <div class="perf-card">Samples Cargados:<br><strong id="perf-smp">0</strong></div>
+      </div>
+      <div class="modal-actions">
+        <button class="icon-btn" onclick="closeModals()">CERRAR</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let ctx = null;
+
+    function ensureAudio() {
+      if (!ctx) {
+        ctx = new AudioCtx();
+      }
+      if (ctx.state === "suspended") {
+        ctx.resume();
+      }
+    }
+
+    const PAD_MODES = {
+      CUE: ["CUE 1", "CUE 2", "CUE 3", "CUE 4", "CUE 5", "CUE 6", "CUE 7", "CUE 8"],
+      SMP: ["SMP 1", "SMP 2", "SMP 3", "SMP 4", "SMP 5", "SMP 6", "SMP 7", "LOAD +"],
+      SCRT: ["BABY", "CHIRP", "TRANS", "FLARE", "TEAR", "CRAB", "ORBIT", "DRAG"],
+      STEMS: ["DRUMS", "BASS", "MELODY", "VOCALS", "FX 1", "FX 2", "FX 3", "INSTRU"]
+    };
+
+    const sampleBuffers = new Array(8).fill(null);
+    let pendingSampleSlot = 0;
+
+    const decks = {};
+    ["A", "B", "C", "D"].forEach((id) => {
+      decks[id] = {
+        id,
+        buffer: null,
+        source: null,
+        playing: false,
+        offset: 0,
+        startTime: 0,
+        cuePoint: 0,
+        cues: new Array(8).fill(null),
+        bpm: 120,
+        rate: 1,
+        loopActive: false,
+        loopBeats: 1,
+        padMode: "CUE",
+        mutedStems: new Set(),
+        activeFx: "Filter LP",
+        fxEnabled: false,
+        slicerTimer: null,
+        angle: 0,
+        gainNode: null,
+        crossNode: null,
+        lowNode: null,
+        midNode: null,
+        highNode: null,
+        filterNode: null,
+        delayNode: null,
+        analyser: null
+      };
+    });
+
+    function buildDeckUI(id) {
+      const el = document.getElementById("deck-" + id);
+      el.innerHTML = `
+        <div class="deck-top">
+          <div class="fx-col">
+            <button class="fx-btn" id="fx-toggle-${id}" onclick="toggleFX('${id}')">FX ON/OFF</button>
+            <select class="fx-select" id="fx-type-${id}" onchange="changeFXType('${id}', this.value)">
+              <option>Filter LP</option>
+              <option>Filter HP</option>
+              <option>Band Pass</option>
+              <option>Cut</option>
+              <option>Delay</option>
+              <option>Echo</option>
+              <option>Slicer</option>
+            </select>
+            <button class="mini-btn" id="loop-${id}" onclick="toggleLoop('${id}')">LOOP: OFF</button>
+          </div>
+
+          <div class="jog-wrap">
+            <canvas class="jog" id="jog-${id}" width="112" height="112"></canvas>
+            <div class="time-readout" id="time-${id}">00:00.0 / 00:00.0</div>
+          </div>
+
+          <div class="side-controls">
+            <button class="mini-btn" onclick="triggerLoad('${id}')">LOAD</button>
+            <button class="mini-btn" onclick="nudgePitch('${id}', -0.02)">PITCH -</button>
+            <button class="mini-btn" onclick="nudgePitch('${id}', 0.02)">PITCH +</button>
+            <button class="mini-btn" onclick="resetPitch('${id}')">1.00x</button>
+          </div>
+        </div>
+
+        <div class="pad-tabs">
+          ${["CUE", "SMP", "SCRT", "STEMS"].map((m) => `
+            <button class="pad-tab ${m === "CUE" ? "active" : ""}" id="tab-${id}-${m}" onclick="setPadMode('${id}', '${m}')">${m}</button>
+          `).join("")}
+        </div>
+
+        <div class="pads-grid" id="pads-${id}"></div>
+
+        <div class="transport">
+          <button class="t-btn btn-cue" onclick="pressCue('${id}')">CUE</button>
+          <button class="t-btn btn-play" id="play-${id}" onclick="togglePlay('${id}')">PLAY</button>
+          <button class="t-btn btn-sync" onclick="syncDeck('${id}')">SYNC</button>
+        </div>
+      `;
+      renderPads(id);
+      bindJog(id);
+    }
+
+    function renderPads(id) {
+      const deck = decks[id];
+      const grid = document.getElementById("pads-" + id);
+      const labels = PAD_MODES[deck.padMode];
+
+      ["CUE", "SMP", "SCRT", "STEMS"].forEach((m) => {
+        const tab = document.getElementById(`tab-${id}-${m}`);
+        if (tab) tab.classList.toggle("active", m === deck.padMode);
+      });
+
+      grid.innerHTML = labels.map((lbl, idx) => {
+        const isMuted = deck.padMode === "STEMS" && deck.mutedStems.has(idx);
+        const cueTag = deck.padMode === "CUE" && deck.cues[idx] !== null ? ` (${deck.cues[idx].toFixed(1)}s)` : "";
+        const smpTag = deck.padMode === "SMP" && idx < 7 && sampleBuffers[idx] ? " ●" : "";
+        return `
+          <button class="pad-btn ${isMuted ? "muted-stem" : ""}" id="pad-${id}-${idx}"
+            onpointerdown="handlePadDown('${id}', ${idx})"
+            onpointerup="handlePadUp('${id}', ${idx})">${lbl}${cueTag}${smpTag}</button>
+        `;
+      }).join("");
+    }
+
+    function setPadMode(id, mode) {
+      decks[id].padMode = mode;
+      renderPads(id);
+    }
+
+    function setupDeckNodes(id) {
+      ensureAudio();
+      const d = decks[id];
+      if (d.gainNode) return;
+
+      d.gainNode = ctx.createGain();
+      d.crossNode = ctx.createGain();
+      d.lowNode = ctx.createBiquadFilter();
+      d.lowNode.type = "lowshelf";
+      d.lowNode.frequency.value = 250;
+
+      d.midNode = ctx.createBiquadFilter();
+      d.midNode.type = "peaking";
+      d.midNode.frequency.value = 1200;
+      d.midNode.Q.value = 1;
+
+      d.highNode = ctx.createBiquadFilter();
+      d.highNode.type = "highshelf";
+      d.highNode.frequency.value = 4000;
+
+      d.filterNode = ctx.createBiquadFilter();
+      d.filterNode.type = "lowpass";
+      d.filterNode.frequency.value = 20000;
+
+      d.delayNode = ctx.createDelay(1.0);
+      d.delayNode.delayTime.value = 0;
+
+      d.analyser = ctx.createAnalyser();
+      d.analyser.fftSize = 256;
+
+      d.gainNode
+        .connect(d.lowNode)
+        .connect(d.midNode)
+        .connect(d.highNode)
+        .connect(d.filterNode)
+        .connect(d.delayNode)
+        .connect(d.crossNode)
+        .connect(d.analyser)
+        .connect(ctx.destination);
+
+      applyCrossfader(parseFloat(document.getElementById("crossfader").value));
+    }
+
+    function triggerLoad(id) {
+      document.getElementById("file-" + id).click();
+    }
+
+    async function loadTrack(id, file) {
+      if (!file) return;
+      setupDeckNodes(id);
+      const arr = await file.arrayBuffer();
+      const decoded = await ctx.decodeAudioData(arr);
+      const d = decks[id];
+      stopSource(id);
+      d.buffer = decoded;
+      d.offset = 0;
+      d.cuePoint = 0;
+      const lbl = document.getElementById("label-" + id);
+      if (lbl) lbl.textContent = `${id}: ${file.name.replace(/\.[^.]+$/, "")}`;
+      drawWaveform(id);
+      updateTimeReadout(id);
+    }
+
+    function stopSource(id) {
+      const d = decks[id];
+      if (d.source) {
+        try { d.source.stop(); } catch (_) {}
+        d.source.disconnect();
+        d.source = null;
+      }
+      d.playing = false;
+      const btn = document.getElementById("play-" + id);
+      if (btn) {
+        btn.textContent = "PLAY";
+        btn.classList.remove("playing");
+      }
+    }
+
+    function getCurrentPos(id) {
+      const d = decks[id];
+      if (!d.buffer) return 0;
+      if (!d.playing) return d.offset;
+      const elapsed = (ctx.currentTime - d.startTime) * d.rate;
+      if (d.loopActive) {
+        const span = Math.max(0.25, (60 / d.bpm) * 4 * d.loopBeats);
+        return d.cuePoint + (elapsed % span);
+      }
+      return Math.min(d.buffer.duration, d.offset + elapsed);
+    }
+
+    function togglePlay(id) {
+      setupDeckNodes(id);
+      const d = decks[id];
+      if (!d.buffer) {
+        triggerLoad(id);
+        return;
+      }
+      if (d.playing) {
+        d.offset = getCurrentPos(id);
+        stopSource(id);
+        return;
+      }
+      startFrom(id, d.offset);
+    }
+
+    function startFrom(id, pos) {
+      setupDeckNodes(id);
+      const d = decks[id];
+      if (!d.buffer) return;
+      stopSource(id);
+
+      const src = ctx.createBufferSource();
+      src.buffer = d.buffer;
+      src.playbackRate.value = d.rate;
+      if (d.loopActive) {
+        src.loop = true;
+        src.loopStart = d.cuePoint;
+        src.loopEnd = Math.min(d.buffer.duration, d.cuePoint + (60 / d.bpm) * 4 * d.loopBeats);
+      }
+      src.connect(d.gainNode);
+      src.onended = () => {
+        if (d.playing && !d.loopActive) {
+          d.offset = 0;
+          stopSource(id);
+        }
+      };
+
+      d.offset = Math.max(0, Math.min(pos, d.buffer.duration - 0.05));
+      d.startTime = ctx.currentTime;
+      d.playing = true;
+      d.source = src;
+      src.start(0, d.offset);
+
+      const btn = document.getElementById("play-" + id);
+      if (btn) {
+        btn.textContent = "PAUSE";
+        btn.classList.add("playing");
+      }
+    }
+
+    function pressCue(id) {
+      const d = decks[id];
+      if (!d.buffer) return;
+      if (!d.playing) {
+        d.cuePoint = getCurrentPos(id);
+      } else {
+        stopSource(id);
+        d.offset = d.cuePoint;
+        startFrom(id, d.cuePoint);
+      }
+    }
+
+    function syncDeck(id) {
+      const target = id === "A" ? decks["B"] : decks["A"];
+      const d = decks[id];
+      if (target && target.bpm) {
+        d.rate = target.bpm / d.bpm;
+        if (d.source) d.source.playbackRate.value = d.rate;
+      }
+    }
+
+    function nudgePitch(id, delta) {
+      const d = decks[id];
+      d.rate = Math.max(0.5, Math.min(1.6, +(d.rate + delta).toFixed(2)));
+      if (d.source) d.source.playbackRate.value = d.rate;
+      const bpmEl = document.getElementById("bpm-" + id);
+      if (bpmEl) bpmEl.textContent = (d.bpm * d.rate).toFixed(1);
+    }
+
+    function resetPitch(id) {
+      decks[id].rate = 1;
+      if (decks[id].source) decks[id].source.playbackRate.value = 1;
+      const bpmEl = document.getElementById("bpm-" + id);
+      if (bpmEl) bpmEl.textContent = decks[id].bpm.toFixed(1);
+    }
+
+    function toggleLoop(id) {
+      const d = decks[id];
+      d.loopActive = !d.loopActive;
+      const btn = document.getElementById("loop-" + id);
+      if (btn) {
+        btn.textContent = d.loopActive ? `LOOP: ${d.loopBeats}B` : "LOOP: OFF";
+        btn.classList.toggle("active", d.loopActive);
+      }
+      if (d.playing) startFrom(id, getCurrentPos(id));
+    }
+
+    function toggleFX(id) {
+      setupDeckNodes(id);
+      const d = decks[id];
+      d.fxEnabled = !d.fxEnabled;
+      const btn = document.getElementById("fx-toggle-" + id);
+      if (btn) btn.classList.toggle("active", d.fxEnabled);
+      applyFX(id);
+    }
+
+    function changeFXType(id, val) {
+      decks[id].activeFx = val;
+      applyFX(id);
+    }
+
+    function applyFX(id) {
+      const d = decks[id];
+      if (!d.filterNode || !d.delayNode) return;
+      clearInterval(d.slicerTimer);
+      d.delayNode.delayTime.value = 0;
+
+      if (!d.fxEnabled) {
+        d.filterNode.type = "lowpass";
+        d.filterNode.frequency.value = 20000;
+        d.gainNode.gain.value = 1;
+        return;
+          }
+      switch (d.activeFx) {
+        case "Filter LP":
+          d.filterNode.type = "lowpass";
+          d.filterNode.frequency.value = 650;
+          break;
+        case "Filter HP":
+          d.filterNode.type = "highpass";
+          d.filterNode.frequency.value = 1400;
+          break;
+        case "Band Pass":
+          d.filterNode.type = "bandpass";
+          d.filterNode.frequency.value = 950;
+          d.filterNode.Q.value = 2.5;
+          break;
+        case "Cut":
+          d.filterNode.type = "notch";
+          d.filterNode.frequency.value = 500;
+          break;
+        case "Delay":
+          d.filterNode.type = "lowpass";
+          d.filterNode.frequency.value = 18000;
+          d.delayNode.delayTime.value = 0.25;
+          break;
+        case "Echo":
+          d.filterNode.type = "lowpass";
+          d.filterNode.frequency.value = 18000;
+          d.delayNode.delayTime.value = 0.42;
+          break;
+        case "Slicer":
+          d.slicerTimer = setInterval(() => {
+            if (!d.gainNode || !d.fxEnabled) return;
+            d.gainNode.gain.value = d.gainNode.gain.value > 0.2 ? 0.1 : 1.0;
+          }, 125);
+          break;
+      }
+    }
+
+    function setGain(id, val) {
+      setupDeckNodes(id);
+      decks[id].gainNode.gain.value = parseFloat(val);
+    }
+
+    function setEQ(id, band, val) {
+      setupDeckNodes(id);
+      const d = decks[id];
+      const v = parseFloat(val);
+      if (band === "high") d.highNode.gain.value = v;
+      if (band === "mid") d.midNode.gain.value = v;
+      if (band === "low") d.lowNode.gain.value = v;
+    }
+
+    function applyCrossfader(val) {
+      const mode = document.querySelector('input[name="xfMode"]:checked')?.value || "auto";
+      let aVol = Math.cos(val * Math.PI * 0.5);
+      let bVol = Math.sin(val * Math.PI * 0.5);
+      if (mode === "cut") {
+        aVol = val < 0.75 ? 1 : 0;
+        bVol = val > 0.25 ? 1 : 0;
+      }
+      if (decks["A"].crossNode) decks["A"].crossNode.gain.value = aVol;
+      if (decks["B"].crossNode) decks["B"].crossNode.gain.value = bVol;
+    }
+
+    function handlePadDown(id, idx) {
+      setupDeckNodes(id);
+      const d = decks[id];
+      const padEl = document.getElementById(`pad-${id}-${idx}`);
+      if (padEl) padEl.classList.add("triggered");
+
+      if (d.padMode === "CUE") {
+        if (d.cues[idx] === null && d.buffer) {
+          d.cues[idx] = getCurrentPos(id);
+          renderPads(id);
+        } else if (d.cues[idx] !== null) {
+          startFrom(id, d.cues[idx]);
+        }
+      } else if (d.padMode === "SMP") {
+        if (idx === 7) {
+          pendingSampleSlot = 0;
+          document.getElementById("file-sample").click();
+        } else if (sampleBuffers[idx]) {
+          const s = ctx.createBufferSource();
+          s.buffer = sampleBuffers[idx];
+          s.connect(ctx.destination);
+          s.start();
+        } else {
+          pendingSampleSlot = idx;
+          document.getElementById("file-sample").click();
+        }
+      } else if (d.padMode === "SCRT") {
+        d.rate = idx % 2 === 0 ? 1.45 : 0.65;
+        if (d.source) d.source.playbackRate.value = d.rate;
+      } else if (d.padMode === "STEMS") {
+        if (d.mutedStems.has(idx)) d.mutedStems.delete(idx);
+        else d.mutedStems.add(idx);
+        const factor = Math.max(0.15, 1 - d.mutedStems.size * 0.2);
+        d.gainNode.gain.value = factor;
+        renderPads(id);
+      }
+    }
+
+    function handlePadUp(id, idx) {
+      const d = decks[id];
+      const padEl = document.getElementById(`pad-${id}-${idx}`);
+      if (padEl) padEl.classList.remove("triggered");
+      if (d.padMode === "SCRT") {
+        d.rate = 1;
+        if (d.source) d.source.playbackRate.value = 1;
+      }
+    }
+
+    async function loadSampleFile(file) {
+      if (!file) return;
+      ensureAudio();
+      const arr = await file.arrayBuffer();
+      sampleBuffers[pendingSampleSlot] = await ctx.decodeAudioData(arr);
+      ["A", "B", "C", "D"].forEach((id) => {
+        if (decks[id].padMode === "SMP") renderPads(id);
+      });
+    }
+
+    function bindJog(id) {
+      const canvas = document.getElementById("jog-" + id);
+      let dragging = false;
+      let lastX = 0;
+
+      canvas.addEventListener("pointerdown", (e) => {
+        dragging = true;
+        lastX = e.clientX;
+        canvas.setPointerCapture(e.pointerId);
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - lastX;
+        lastX = e.clientX;
+        decks[id].angle += dx * 0.05;
+        const d = decks[id];
+        if (d.buffer && !d.playing) {
+          d.offset = Math.max(0, Math.min(d.buffer.duration, d.offset + dx * 0.03));
+          updateTimeReadout(id);
+        }
+      });
+
+      canvas.addEventListener("pointerup", () => {
+        dragging = false;
+      });
+    }
+
+    function drawJog(id) {
+      const canvas = document.getElementById("jog-" + id);
+      if (!canvas) return;
+      const g = canvas.getContext("2d");
+      const d = decks[id];
+      const color = id === "A" ? "#16c784" : id === "B" ? "#ff7a1a" : "#38bdf8";
+
+      g.clearRect(0, 0, 112, 112);
+      g.beginPath();
+      g.arc(56, 56, 50, 0, Math.PI * 2);
+      g.fillStyle = "#11161f";
+      g.fill();
+      g.lineWidth = 4;
+      g.strokeStyle = color;
+      g.stroke();
+
+      const angle = d.angle + (d.playing ? performance.now() * 0.004 : 0);
+      g.beginPath();
+      g.moveTo(56, 56);
+      g.lineTo(56 + Math.cos(angle) * 44, 56 + Math.sin(angle) * 44);
+      g.lineWidth = 3;
+      g.strokeStyle = "#ffffff";
+      g.stroke();
+    }
+    function drawWaveform(id) {
+      const canvas = document.getElementById("wave-" + id);
+      if (!canvas) return;
+      const g = canvas.getContext("2d");
+      const d = decks[id];
+      g.clearRect(0, 0, canvas.width, canvas.height);
+      g.fillStyle = "#0d1117";
+      g.fillRect(0, 0, canvas.width, canvas.height);
+
+      if (!d.buffer) return;
+      const data = d.buffer.getChannelData(0);
+      const step = Math.ceil(data.length / canvas.width);
+      const mid = canvas.height / 2;
+      g.strokeStyle = id === "A" ? "#16c784" : "#ff7a1a";
+      g.beginPath();
+
+      for (let i = 0; i < canvas.width; i++) {
+        let min = 1.0, max = -1.0;
+        for (let j = 0; j < step; j++) {
+          const val = data[i * step + j] || 0;
+          if (val < min) min = val;
+          if (val > max) max = val;
+        }
+        g.moveTo(i, mid + min * mid * 0.9);
+        g.lineTo(i, mid + max * mid * 0.9);
+      }
+      g.stroke();
+    }
+
+    function fmtTime(sec) {
+      const s = Math.max(0, sec || 0);
+      const m = Math.floor(s / 60);
+      const rem = (s % 60).toFixed(1).padStart(4, "0");
+      return `${String(m).padStart(2, "0")}:${rem}`;
+    }
+
+    function updateTimeReadout(id) {
+      const d = decks[id];
+      const el = document.getElementById("time-" + id);
+      if (!el) return;
+      const cur = getCurrentPos(id);
+      const tot = d.buffer ? d.buffer.duration : 0;
+      el.textContent = `${fmtTime(cur)} / ${fmtTime(tot)}`;
+    }
+
+    function toggleWave() {
+      const strip = document.getElementById("wave-strip");
+      const btn = document.getElementById("btn-wave");
+      strip.classList.toggle("open");
+      btn.classList.toggle("active", strip.classList.contains("open"));
+    }
+
+    function toggle4Decks() {
+      const extra = document.getElementById("extra-decks");
+      const btn = document.getElementById("btn-4decks");
+      extra.classList.toggle("open");
+      btn.classList.toggle("active", extra.classList.contains("open"));
+    }
+
+    function openXfModal() {
+      document.getElementById("xf-modal").classList.add("open");
+    }
+
+    function openPerfModal() {
+      document.getElementById("perf-ctx").textContent = ctx ? ctx.state : "No iniciado";
+      document.getElementById("perf-sr").textContent = ctx ? ctx.sampleRate + " Hz" : "-";
+      document.getElementById("perf-decks").textContent =
+        document.getElementById("extra-decks").classList.contains("open") ? "4" : "2";
+      document.getElementById("perf-smp").textContent = String(sampleBuffers.filter(Boolean).length);
+      document.getElementById("perf-modal").classList.add("open");
+    }
+
+    function closeModals() {
+      document.querySelectorAll(".modal-backdrop").forEach((m) => m.classList.remove("open"));
+      applyCrossfader(parseFloat(document.getElementById("crossfader").value));
+    }
+
+    ["A", "B", "C", "D"].forEach(buildDeckUI);
+
+    function loopUI() {
+      ["A", "B", "C", "D"].forEach((id) => {
+        drawJog(id);
+        updateTimeReadout(id);
+      });
+
+      ["A", "B"].forEach((id) => {
+        const bar = document.getElementById("meter-" + id);
+        const d = decks[id];
+        if (!bar) return;
+        if (d.analyser && d.playing) {
+          const arr = new Uint8Array(d.analyser.frequencyBinCount);
+          d.analyser.getByteFrequencyData(arr);
+          const avg = arr.reduce((a, b) => a + b, 0) / arr.length;
+          bar.style.height = Math.max(8, Math.min(100, (avg / 180) * 100)) + "%";
+        } else {
+          bar.style.height = "10%";
+        }
+      });
+
+      requestAnimationFrame(loopUI);
+    }
+    loopUI();
+  </script>
+</body>
+</html>
